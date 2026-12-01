@@ -311,6 +311,8 @@ FakesAssemblies/
 # Node.js Tools for Visual Studio
 .ntvs_analysis.dat
 node_modules/
+dist/
+data/*.json
 
 # Visual Studio 6 build log
 *.plg
