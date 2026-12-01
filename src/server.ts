@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { JsonDatabase } from "./database.js";
 import { ApiError } from "./errors.js";
 import { OrderService } from "./order-service.js";
-import type { Order } from "./types.js";
+import type { Order, Product } from "./types.js";
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -85,7 +85,12 @@ app.get("/api/events", async (_request, response) => {
   response.write("retry: 3000\n\n");
 
   eventClients.add(response);
-  writeOrdersEvent(response, await orders.listOrders());
+  const [currentOrders, currentProducts] = await Promise.all([
+    orders.listOrders(),
+    orders.listProducts()
+  ]);
+  writeOrdersEvent(response, currentOrders);
+  writeStockEvent(response, currentProducts);
 
   const heartbeat = setInterval(() => {
     response.write(": keep-alive\n\n");
@@ -104,6 +109,12 @@ app.use("/api", (_request, response) => {
 orders.setOrdersChangedHandler((currentOrders) => {
   for (const client of eventClients) {
     writeOrdersEvent(client, currentOrders);
+  }
+});
+
+orders.setStockChangedHandler((currentProducts) => {
+  for (const client of eventClients) {
+    writeStockEvent(client, currentProducts);
   }
 });
 
@@ -171,4 +182,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function writeOrdersEvent(response: Response, currentOrders: Order[]): void {
   response.write(`event: orders\ndata: ${JSON.stringify(currentOrders)}\n\n`);
+}
+
+function writeStockEvent(response: Response, currentProducts: Product[]): void {
+  response.write(`event: stock\ndata: ${JSON.stringify(currentProducts)}\n\n`);
 }

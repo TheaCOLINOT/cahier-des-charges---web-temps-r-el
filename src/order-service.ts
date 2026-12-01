@@ -7,11 +7,16 @@ const DELIVERY_DELAY_MS = 20_000;
 export class OrderService {
   private readonly deliveryTimers = new Map<number, NodeJS.Timeout>();
   private onOrdersChanged: (orders: Order[]) => void = () => undefined;
+  private onStockChanged: (products: Product[]) => void = () => undefined;
 
   constructor(private readonly database: JsonDatabase) {}
 
   setOrdersChangedHandler(handler: (orders: Order[]) => void): void {
     this.onOrdersChanged = handler;
+  }
+
+  setStockChangedHandler(handler: (products: Product[]) => void): void {
+    this.onStockChanged = handler;
   }
 
   listUsers(): Promise<User[]> {
@@ -56,6 +61,7 @@ export class OrderService {
     });
 
     await this.notifyOrdersChanged();
+    await this.notifyStockChanged();
     return order;
   }
 
@@ -107,6 +113,7 @@ export class OrderService {
 
     this.clearDeliveryTimer(orderId);
     await this.notifyOrdersChanged();
+    await this.notifyStockChanged();
     return order;
   }
 
@@ -166,6 +173,10 @@ export class OrderService {
 
   private async notifyOrdersChanged(): Promise<void> {
     this.onOrdersChanged(await this.listOrders());
+  }
+
+  private async notifyStockChanged(): Promise<void> {
+    this.onStockChanged(await this.listProducts());
   }
 }
 
